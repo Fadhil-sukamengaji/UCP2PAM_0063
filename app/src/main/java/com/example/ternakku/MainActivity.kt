@@ -4,44 +4,36 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.ternakku.ui.theme.TernakkuTheme
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ternakku.data.local.SessionManager
+import com.example.ternakku.data.remote.RetrofitClient
+import com.example.ternakku.data.repository.TernakRepository
+import com.example.ternakku.ui.navigation.TernakNavGraph
+import com.example.ternakku.ui.theme.TernakKUTheme
+import com.example.ternakku.ui.viewmodel.AuthViewModel
+import com.example.ternakku.ui.viewmodel.HewanViewModel
+import com.example.ternakku.ui.viewmodel.ViewModelFactory
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        val sessionManager = SessionManager(applicationContext)
+        val apiService = RetrofitClient.getApiService(sessionManager)
+        val repository = TernakRepository(apiService, sessionManager)
+        val factory = ViewModelFactory(repository)
+
         setContent {
-            TernakkuTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+            TernakKUTheme {
+                val authViewModel: AuthViewModel = viewModel(factory = factory)
+                val hewanViewModel: HewanViewModel = viewModel(factory = factory)
+
+                TernakNavGraph(
+                    authViewModel = authViewModel,
+                    hewanViewModel = hewanViewModel
+                )
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    TernakkuTheme {
-        Greeting("Android")
     }
 }
